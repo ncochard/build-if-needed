@@ -19,5 +19,10 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           registry-url: 'https://registry.npmjs.org'
+      # setup-node writes `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}`
+      # into the runner's .npmrc; Yarn 1 fails on the unresolvable variable.
+      # See actions/setup-node#1551 and #1440.
+      - name: Prepare npm auth config
+        run: sed -i '/_authToken/d' "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
       - run: yarn install --frozen-lockfile
       - run: yarn build
