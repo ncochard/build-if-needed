@@ -28,34 +28,6 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - run: yarn install --frozen-lockfile
       - run: yarn build
-      # TEMPORARY DIAGNOSTIC - remove once trusted publishing works.
-      # Prints the OIDC identity GitHub presents to npm so it can be
-      # compared against the trusted-publisher binding on npmjs.com.
-      - name: Debug OIDC claims
-        run: |
-          echo "npm $(npm --version)"
-          node -e '
-            require("https").get(
-              process.env.ACTIONS_ID_TOKEN_REQUEST_URL + "&audience=npm",
-              { headers: { Authorization: "Bearer " + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN } },
-              (res) => {
-                let body = "";
-                res.on("data", (c) => (body += c));
-                res.on("end", () => {
-                  const token = JSON.parse(body).value;
-                  const claims = JSON.parse(
-                    Buffer.from(token.split(".")[1], "base64").toString(),
-                  );
-                  const keys = [
-                    "iss", "aud", "sub", "actor", "event_name",
-                    "repository", "repository_owner", "ref", "ref_type",
-                    "workflow", "job_workflow_ref", "runner_environment",
-                  ];
-                  for (const k of keys) console.log(k.padEnd(20) + claims[k]);
-                });
-              },
-            );
-          '
       - name: Check for existing release
         id: check
         run: |
