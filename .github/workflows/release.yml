@@ -26,6 +26,13 @@ jobs:
         with:
           node-version: 24
           registry-url: 'https://registry.npmjs.org'
+      # setup-node writes `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}`
+      # into the runner's .npmrc. Yarn 1 fails on the unresolvable variable
+      # ("Failed to replace env in config"), and leaving a token there would
+      # stop `npm publish` from using the OIDC trusted-publisher flow. Remove
+      # it before install/publish. See actions/setup-node#1551 and #1440.
+      - name: Prepare npm auth config
+        run: sed -i '/_authToken/d' "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
       - run: yarn install --frozen-lockfile
       - run: yarn build
       - name: Check for existing release
@@ -48,12 +55,4 @@ jobs:
           git push origin main --follow-tags
       - name: Publish to NPM
         if: steps.check.outputs.release_needed == 'true'
-        # setup-node@v6 with registry-url writes an `_authToken=${NODE_AUTH_TOKEN}`
-        # line into .npmrc and exports a dummy NODE_AUTH_TOKEN placeholder, which
-        # makes npm skip the trusted-publishing (OIDC) handshake. Strip both so
-        # npm publish exchanges the workflow's OIDC identity instead.
-        # See https://github.com/actions/setup-node/issues/1551 and #1440.
-        run: |
-          sed -i '/_authToken/d' "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
-          unset NODE_AUTH_TOKEN
-          npm publish --provenance
+        run: npm publish --provenance
