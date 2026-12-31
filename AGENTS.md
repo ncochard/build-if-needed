@@ -21,6 +21,7 @@ the previous run's hashes in `.build-if-needed/<sanitized-script>.json`, and run
 - `src/get-hash.ts` has a deliberate `throat` type cast with an explanatory comment — don't "fix" it.
 - The CLI executes from `dist/` (`bin/build-if-needed.js` imports `../dist/build-if-needed.js`), so rebuild before manually testing CLI changes.
 - This repo's own `package.json` has no `build-if-needed` section, so the tool can't be dogfooded here as-is.
+- In the GitHub workflows, the `Prepare npm auth config` step deletes the `_authToken` line that `setup-node` writes into `.npmrc` — Yarn 1 crashes without it, and its presence suppresses OIDC publishing. Don't remove it (see `actions/setup-node#1551`).
 
 ## Architecture
 
@@ -37,4 +38,4 @@ package.json → `file-system.ts` expands globs (globby, sorted) → `get-hash.t
 
 ## Release
 
-Pushing tag `vX.Y.Z` triggers `continuous-deployment.yml` → `yarn publish` (with `prepublishOnly` building first).
+Every push to `main` (i.e., every merged PR) triggers `release.yml`: bump patch version, push a `v*` tag, and publish to npm — **there is no manual release step**. Publishing uses npm **trusted publishing (OIDC)**, not a stored token; the `Publish to NPM` step relies on the `.npmrc` scrub step, and the package's trusted-publisher entry on npmjs.com must match this repo and `release.yml` exactly.
